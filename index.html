@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>SOMETHING IN GAMING • Official RUN.world Launcher</title>
+  <title>Something in Gaming · Official RUN.world Launcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -799,6 +799,7 @@
     }
 
     .field input[type="text"],
+    .field select,
     .field textarea {
       width: 100%;
       background: rgba(5, 9, 20, 0.88);
@@ -812,7 +813,17 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
+    .field select {
+      cursor: pointer;
+    }
+
+    .field select option {
+      background: #0a0f1e;
+      color: #fff;
+    }
+
     .field input[type="text"]:focus,
+    .field select:focus,
     .field textarea:focus {
       border-color: var(--cyan);
       box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
@@ -862,6 +873,22 @@
       border-color: var(--cyan);
       color: #fff;
       box-shadow: 0 0 16px rgba(0, 240, 255, 0.24);
+    }
+
+    /* Quick Diagnostic Pills */
+    .diag-pill span {
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      padding: 8px 13px;
+    }
+
+    .diag-pill input:checked + span {
+      background: rgba(255, 184, 0, 0.16);
+      border-color: var(--gold);
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(255, 184, 0, 0.24);
     }
 
     /* 5-Star Vibe Check Bar */
@@ -1036,7 +1063,7 @@
           <span class="live-dot"></span> SIG // LIVE
         </div>
         <a href="https://somethingingamingkdr45-stack.github.io/" target="_blank" rel="noopener noreferrer" class="nav-pill" data-sfx="hover">
-          PORTFOLIO ↗
+          STUDIO PORTFOLIO ↗
         </a>
         <a href="https://www.youtube.com/channel/UCW3YfXB5vgn01pxqRWAzIaA" target="_blank" rel="noopener noreferrer" class="nav-pill yt-pill" data-sfx="hover">
           ▶ YOUTUBE ↗
@@ -1058,11 +1085,11 @@
     <!-- Hero Section -->
     <header class="hero">
       <div class="live-pill">
-        <span class="live-dot"></span> LIVE ON RUN.WORLD • INSTANT BROWSER PLAY • NO DOWNLOAD
+        <span class="live-dot"></span> OFFICIAL RUN.WORLD CREATOR HUB · INSTANT BROWSER PLAY
       </div>
       <h1 class="glitch-title" data-text="SOMETHING IN GAMING">SOMETHING IN GAMING</h1>
       <p class="hero-sub">
-        Three playable worlds built by <strong>Kadhir</strong>. Jump straight in from your browser—zero downloads, pure gameplay.
+        Founded by <strong>Kadhir</strong>. Launch any world directly on <strong>RUN.world</strong> — play <strong>2 mins tonight</strong> and open <strong>1 min tomorrow</strong> to power our live milestone.
       </p>
     </header>
 
@@ -1091,29 +1118,52 @@
         </div>
         <div class="quest-steps">
           <div class="q-step" id="step1">1. Copy FORYOU</div>
-          <div class="q-step" id="step2">2. Launch a World</div>
-          <div class="q-step" id="step3">3. Drop Your Tag</div>
+          <div class="q-step" id="step2">2. Launch a Game</div>
+          <div class="q-step" id="step3">3. Send Username</div>
         </div>
       </div>
     </section>
 
     <!-- Three 3D-Tilt Holographic Game Cards -->
     <section class="cards-grid">
-      <!-- Card 1: TESSERACT (Featured) -->
+      <!-- Card 1: DAY & NIGHT (Featured) -->
+      <article class="tilt-card card-gold" data-tilt data-sfx="hover">
+        <div class="card-glare"></div>
+        <div class="banner-wrap">
+          <canvas class="banner-canvas" id="canvasDayNight"></canvas>
+          <span class="card-badge badge-gold">FEATURED · STRATEGY &amp; BASE WAR</span>
+          <span class="featured-tag" style="background:rgba(255,184,0,0.22);border-color:rgba(255,184,0,0.65);">FEATURED</span>
+        </div>
+        <div class="card-body">
+          <h2>DAY &amp; NIGHT</h2>
+          <p>Rule a split 3D island as Humans or Monsters. Upgrade buildings, mine rubies &amp; crystals, command your King, and climb the Global Leaderboard.</p>
+          <div class="meta-chips">
+            <span>⚔️ Humans vs Monsters</span>
+            <span>🏆 Global Ranks</span>
+            <span>🎁 Code: FORYOU</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a href="https://w.run/kadhir/day-and-night?s=zUtuKyI" target="_blank" rel="noopener noreferrer" class="launch-btn btn-gold" data-game="DAY & NIGHT">
+            ▶ PLAY DAY &amp; NIGHT
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 2: TESSERACT -->
       <article class="tilt-card card-cyan" data-tilt data-sfx="hover">
         <div class="card-glare"></div>
         <div class="banner-wrap">
           <canvas class="banner-canvas" id="canvasTesseract"></canvas>
-          <span class="card-badge badge-cyan">6D ARENA • SCI-FI SURVIVAL</span>
-          <span class="featured-tag">FEATURED</span>
+          <span class="card-badge badge-cyan">6D ARENA · SCI-FI SURVIVAL</span>
         </div>
         <div class="card-body">
           <h2>TESSERACT</h2>
-          <p>Suit up in the Spaceship Hub, drop into a 6-faced shifting cube, smash all 5 Alien Eggs, survive Crawler waves, and reach extraction alive.</p>
+          <p>Customize your survivor in the Spaceship Hub, drop into a 6-faced wasteland, destroy all 5 Alien Eggs, fight Crawlers, and reach extraction alive.</p>
           <div class="meta-chips">
-            <span>🔫 Rifle &amp; Katana</span>
-            <span>🧊 6D Cube Arena</span>
-            <span>🎁 Code: FORYOU</span>
+            <span>🔫 Rifle · Katana</span>
+            <span>🚗 Drivable Car</span>
+            <span>👽 Crawler Waves</span>
           </div>
         </div>
         <div class="card-actions">
@@ -1123,48 +1173,25 @@
         </div>
       </article>
 
-      <!-- Card 2: NH 44 -->
+      <!-- Card 3: NH 44 -->
       <article class="tilt-card card-purple" data-tilt data-sfx="hover">
         <div class="card-glare"></div>
         <div class="banner-wrap">
           <canvas class="banner-canvas" id="canvasNH44"></canvas>
-          <span class="card-badge badge-purple">HIGHWAY SURVIVAL • ONE-BUTTON</span>
+          <span class="card-badge badge-purple">ARCADE · HIGHWAY SURVIVAL</span>
         </div>
         <div class="card-body">
           <h2>NH 44</h2>
-          <p>No brakes. Locked in drive. Keep your daughter safe through oncoming NH 44 traffic until the petrol tank hits zero.</p>
+          <p>"No brakes. One button. Keep her alive until the petrol runs dry." High-speed Indian highway survival &amp; reflex endurance.</p>
           <div class="meta-chips">
-            <span>🏎️ 240 KM/H Reflex</span>
-            <span>⛈️ 7-Day Weather</span>
-            <span>🎁 Code: FORYOU</span>
+            <span>🏎️ One-Button Survival</span>
+            <span>⛽ Fuel Endurance</span>
+            <span>📊 High Score</span>
           </div>
         </div>
         <div class="card-actions">
-          <a href="https://w.run/kadhir/nh-44" target="_blank" rel="noopener noreferrer" class="launch-btn btn-purple" data-game="NH 44">
+          <a href="https://w.run/kadhir/nh-44?s=WrL9M8h" target="_blank" rel="noopener noreferrer" class="launch-btn btn-purple" data-game="NH 44">
             ▶ PLAY NH 44
-          </a>
-        </div>
-      </article>
-
-      <!-- Card 3: DAY & NIGHT -->
-      <article class="tilt-card card-gold" data-tilt data-sfx="hover">
-        <div class="card-glare"></div>
-        <div class="banner-wrap">
-          <canvas class="banner-canvas" id="canvasDayNight"></canvas>
-          <span class="card-badge badge-gold">3D STRATEGY • BASE WAR</span>
-        </div>
-        <div class="card-body">
-          <h2>DAY &amp; NIGHT</h2>
-          <p>Pick your side—Humans or Monsters—on a split 3D island. Mine rubies and crystals, upgrade your base, command your King, and climb the ranks.</p>
-          <div class="meta-chips">
-            <span>⚔️ Humans vs Monsters</span>
-            <span>🏆 Global Ranks</span>
-            <span>🎁 Code: FORYOU</span>
-          </div>
-        </div>
-        <div class="card-actions">
-          <a href="https://w.run/kadhir/day-and-night" target="_blank" rel="noopener noreferrer" class="launch-btn btn-gold" data-game="DAY & NIGHT">
-            ▶ PLAY DAY &amp; NIGHT
           </a>
         </div>
       </article>
@@ -1173,74 +1200,102 @@
     <!-- Clean Unscripted Feedback & Squad Check-In -->
     <section class="glass-panel feedback-vault" id="feedbackSection">
       <div class="fb-header">
-        <h2>DROP YOUR TAG &amp; FEEDBACK</h2>
-        <p>Tell me how the build felt—bugs, lag, favorite moment, or ideas. Drop your RUN username so I can spot you on the leaderboard.</p>
+        <h2>LOG YOUR RUN USERNAME &amp; FEEDBACK</h2>
+        <p>Type the exact username you registered inside RUN.world and share your honest thoughts on the build.</p>
       </div>
 
       <form id="feedbackForm">
         <div class="form-grid">
           <div class="field">
-            <label for="runUser">Your RUN.world Username <span class="req">*</span></label>
-            <input type="text" id="runUser" name="RUN_Username" placeholder="e.g. shadow_27" autocomplete="off" required />
+            <label for="runUser">Registered RUN.world Username <span class="req">*</span></label>
+            <input type="text" id="runUser" name="RUN_Username" placeholder="Enter your exact RUN.world username" autocomplete="off" required />
           </div>
 
           <div class="field">
-            <label>Device</label>
-            <div class="pill-group">
-              <label class="toggle-pill" data-sfx="hover">
-                <input type="radio" name="Device" value="Mobile Browser" checked />
-                <span>📱 Mobile Browser</span>
-              </label>
-              <label class="toggle-pill" data-sfx="hover">
-                <input type="radio" name="Device" value="PC Browser" />
-                <span>💻 PC Browser</span>
-              </label>
-            </div>
+            <label for="playerTag">Your Name or Tag (Optional)</label>
+            <input type="text" id="playerTag" name="Player_Tag" placeholder="Optional — so I know who played" autocomplete="off" />
           </div>
         </div>
 
         <div class="field">
-          <label>Games Played</label>
+          <label>Which Game(s) Did You Play?</label>
           <div class="pill-group">
             <label class="toggle-pill" data-sfx="hover">
-              <input type="checkbox" name="Games" value="TESSERACT" checked />
+              <input type="checkbox" name="Games" value="DAY & NIGHT" checked />
+              <span>DAY &amp; NIGHT</span>
+            </label>
+            <label class="toggle-pill" data-sfx="hover">
+              <input type="checkbox" name="Games" value="TESSERACT" />
               <span>TESSERACT</span>
             </label>
             <label class="toggle-pill" data-sfx="hover">
               <input type="checkbox" name="Games" value="NH 44" />
               <span>NH 44</span>
             </label>
-            <label class="toggle-pill" data-sfx="hover">
-              <input type="checkbox" name="Games" value="DAY & NIGHT" />
-              <span>DAY &amp; NIGHT</span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Rate the Build</label>
+            <div class="star-wrap">
+              <div class="star-bar" id="starBar" role="radiogroup" aria-label="Rating">
+                <button type="button" data-val="1" aria-label="1 Star">★</button>
+                <button type="button" data-val="2" aria-label="2 Stars">★</button>
+                <button type="button" data-val="3" aria-label="3 Stars">★</button>
+                <button type="button" data-val="4" aria-label="4 Stars">★</button>
+                <button type="button" data-val="5" aria-label="5 Stars">★</button>
+              </div>
+              <span class="vibe-label" id="vibeLabel">Absolute Fire 🔥</span>
+              <input type="hidden" id="ratingInput" name="Rating" value="5 / 5 — Absolute Fire" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="day2Check">Day-2 Return Check</label>
+            <select id="day2Check" name="Day2_Return">
+              <option value="Yes — I will open it tomorrow for 1 min">🔥 Yes — I will open it tomorrow for 1 min</option>
+              <option value="Played on Mobile Browser">📱 Played on Mobile Browser</option>
+              <option value="Played on PC Browser">💻 Played on PC Browser</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Quick Diagnostic / Bug Check (Tap Any That Apply)</label>
+          <div class="pill-group">
+            <label class="toggle-pill diag-pill" data-sfx="hover">
+              <input type="checkbox" name="Diagnostics" value="Smooth FPS" />
+              <span>⚡ Smooth FPS</span>
+            </label>
+            <label class="toggle-pill diag-pill" data-sfx="hover">
+              <input type="checkbox" name="Diagnostics" value="Good Controls" />
+              <span>🎮 Good Controls</span>
+            </label>
+            <label class="toggle-pill diag-pill" data-sfx="hover">
+              <input type="checkbox" name="Diagnostics" value="Slow Load" />
+              <span>⏳ Slow Load</span>
+            </label>
+            <label class="toggle-pill diag-pill" data-sfx="hover">
+              <input type="checkbox" name="Diagnostics" value="Buttons Too Small" />
+              <span>📱 Buttons Too Small</span>
+            </label>
+            <label class="toggle-pill diag-pill" data-sfx="hover">
+              <input type="checkbox" name="Diagnostics" value="FORYOU Worked" />
+              <span>🎁 FORYOU Worked</span>
             </label>
           </div>
         </div>
 
         <div class="field">
-          <label>Vibe Check / Rating</label>
-          <div class="star-wrap">
-            <div class="star-bar" id="starBar" role="radiogroup" aria-label="Rating">
-              <button type="button" data-val="1" aria-label="1 Star">★</button>
-              <button type="button" data-val="2" aria-label="2 Stars">★</button>
-              <button type="button" data-val="3" aria-label="3 Stars">★</button>
-              <button type="button" data-val="4" aria-label="4 Stars">★</button>
-              <button type="button" data-val="5" aria-label="5 Stars">★</button>
-            </div>
-            <span class="vibe-label" id="vibeLabel">Absolute Fire 🔥</span>
-            <input type="hidden" id="ratingInput" name="Rating" value="5 / 5 — Absolute Fire" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="fbText">Honest Feedback / Bugs / Ideas <span class="req">*</span></label>
-          <textarea id="fbText" name="Feedback" placeholder="What felt smooth, what broke, or what should I add next?" required></textarea>
+          <label for="fbText">Your Feedback / Bugs / Suggestions <span class="req">*</span></label>
+          <textarea id="fbText" name="Feedback" placeholder="How did controls, loading speed, and gameplay feel?" required></textarea>
         </div>
 
         <div class="submit-row">
           <span class="comeback-note">⚡ Come back tomorrow for 1 minute to hold your leaderboard spot!</span>
           <button type="submit" class="submit-cyber-btn" id="submitBtn">
-            🚀 SEND TAG &amp; FEEDBACK
+            🚀 SUBMIT USERNAME &amp; FEEDBACK
           </button>
         </div>
 
@@ -1609,6 +1664,10 @@
         });
       });
 
+      document.querySelectorAll('.diag-pill input').forEach((cb) => {
+        cb.addEventListener('change', () => playSfx('hover'));
+      });
+
       const form = document.getElementById('feedbackForm');
       const submitBtn = document.getElementById('submitBtn');
       const statusBanner = document.getElementById('statusBanner');
@@ -1621,20 +1680,24 @@
 
         const fd = new FormData(form);
         const username = String(fd.get('RUN_Username') || '').trim();
-        const device = String(fd.get('Device') || 'Browser');
+        const playerTag = String(fd.get('Player_Tag') || '').trim() || '—';
+        const day2Return = String(fd.get('Day2_Return') || 'Yes — I will open it tomorrow for 1 min');
         const gamesPlayed = fd.getAll('Games').join(', ') || 'Not selected';
+        const diagnostics = fd.getAll('Diagnostics').join(', ') || 'None selected';
         const rating = String(fd.get('Rating') || '5 / 5');
         const feedback = String(fd.get('Feedback') || '').trim();
         const timeIST = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 
         const payload = {
-          _subject: `🎮 Something in Gaming Feedback — ${username} (${gamesPlayed})`,
+          _subject: `🎮 RUN Playtest: ${username} (${gamesPlayed})`,
           _template: 'table',
           _captcha: 'false',
           RUN_Username: username,
+          Player_Tag: playerTag,
           Games_Played: gamesPlayed,
           Vibe_Rating: rating,
-          Device: device,
+          Day2_Return: day2Return,
+          Quick_Diagnostics: diagnostics,
           Feedback: feedback,
           Timestamp_IST: timeIST
         };
@@ -1642,7 +1705,7 @@
         // Save local receipt
         try {
           const prev = JSON.parse(localStorage.getItem('sig_feedback_receipts') || '[]');
-          prev.push({ username, gamesPlayed, rating, device, feedback, timeIST });
+          prev.push({ username, playerTag, gamesPlayed, rating, day2Return, diagnostics, feedback, timeIST });
           localStorage.setItem('sig_feedback_receipts', JSON.stringify(prev.slice(-10)));
         } catch (_) {}
 
@@ -1661,14 +1724,14 @@
           spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#22c55e', 26);
 
           statusBanner.className = 'status-banner ok';
-          statusBanner.textContent = `✓ Got it, ${username}! Your tag & feedback went straight to Kadhir. See you on the leaderboard!`;
+          statusBanner.textContent = `✓ Got it, ${username}! Your tag & feedback went straight to Kadhir. Remember to open the game for 1 min tomorrow!`;
           showToast('🚀 Feedback sent to Kadhir!');
           form.reset();
           paintStars(5);
         } catch (err) {
           const mailSubject = encodeURIComponent(payload._subject);
           const mailBody = encodeURIComponent(
-            `RUN.world Username: ${username}\nGames Played: ${gamesPlayed}\nRating: ${rating}\nDevice: ${device}\n\nFeedback:\n${feedback}\n\nTime (IST): ${timeIST}`
+            `RUN.world Username: ${username}\nName / Tag: ${playerTag}\nGames Played: ${gamesPlayed}\nRating: ${rating}\nDay-2 Return: ${day2Return}\nQuick Diagnostics: ${diagnostics}\n\nFeedback:\n${feedback}\n\nTime (IST): ${timeIST}`
           );
           const mailtoUrl = `mailto:somethingingaming.kdr45@gmail.com?subject=${mailSubject}&body=${mailBody}`;
 
@@ -1676,7 +1739,7 @@
           statusBanner.innerHTML = `Could not reach the server right now (your note was saved locally). <a href="${mailtoUrl}">Tap here to send via Email instead ↗</a>`;
         } finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = '🚀 SEND TAG & FEEDBACK';
+          submitBtn.textContent = '🚀 SUBMIT USERNAME & FEEDBACK';
         }
       });
 
