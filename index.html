@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>SOMETHING IN GAMING • Official RUN.world Launcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & BASE RESET
+       ===================================================================== */
+    :root {
+      --bg: #04060d;
+      --bg-panel: rgba(10, 15, 30, 0.72);
+      --bg-panel-solid: rgba(12, 18, 36, 0.9);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(0, 240, 255, 0.34);
+      --text: #eef6ff;
+      --muted: #8fa6c9;
+      --cyan: #00f0ff;
+      --purple: #c026d3;
+      --magenta: #f43f5e;
+      --gold: #ffb800;
+      --green: #22c55e;
+      --yt-red: #ff2e4c;
+      --font-display: 'Orbitron', system-ui, sans-serif;
+      --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       REACTIVE BACKGROUND CANVAS, CURSOR GLOW & BURST LAYER
+       ===================================================================== */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .cursor-glow {
+      position: fixed;
+      top: -400px;
+      left: -400px;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.13) 0%, rgba(192, 38, 211, 0.05) 38%, transparent 72%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    @media (hover: none) {
+      .cursor-glow { display: none; }
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: rgba(8, 14, 28, 0.94);
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      color: #fff;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 240, 255, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .top-nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+      background: linear-gradient(180deg, rgba(4, 6, 13, 0.92) 0%, rgba(4, 6, 13, 0.65) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .top-nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .studio-emblem {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      color: #fff;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.38);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.15);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulseDot 1.6s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(15, 22, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 36px;
+    }
+
+    .nav-pill:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+    }
+
+    .nav-pill.yt-pill:hover {
+      border-color: var(--yt-red);
+      color: #ff6b81;
+      background: rgba(255, 46, 76, 0.15);
+      box-shadow: 0 0 18px rgba(255, 46, 76, 0.28);
+    }
+
+    .nav-pill.active-audio {
+      border-color: rgba(0, 240, 255, 0.55);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.14);
+    }
+
+    /* 4-Bar Animated CSS Equalizer */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      width: 14px;
+    }
+
+    .eq-bars span {
+      display: block;
+      width: 2.5px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--muted);
+      transition: background 0.2s ease;
+    }
+
+    .nav-pill.ambient-playing .eq-bars span {
+      background: var(--cyan);
+      animation: eqBounce 0.75s ease-in-out infinite alternate;
+    }
+
+    .nav-pill.ambient-playing .eq-bars span:nth-child(1) { animation-delay: 0s; }
+    .nav-pill.ambient-playing .eq-bars span:nth-child(2) { animation-delay: 0.18s; }
+    .nav-pill.ambient-playing .eq-bars span:nth-child(3) { animation-delay: 0.35s; }
+    .nav-pill.ambient-playing .eq-bars span:nth-child(4) { animation-delay: 0.12s; }
+
+    @keyframes eqBounce {
+      0% { height: 3px; }
+      100% { height: 12px; }
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & HERO SECTION
+       ===================================================================== */
+    .hub-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0 4px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(12, 20, 42, 0.78);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #bceeff;
+      backdrop-filter: blur(10px);
+    }
+
+    .glitch-title {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 6.2vw, 4.4rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.06;
+      background: linear-gradient(95deg, #ffffff 0%, #00f0ff 38%, #c084fc 70%, #ffb800 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: holoShift 6s linear infinite;
+      filter: drop-shadow(0 0 28px rgba(0, 240, 255, 0.25));
+    }
+
+    .glitch-title::before,
+    .glitch-title::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      background: inherit;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .glitch-title:hover::before {
+      opacity: 0.55;
+      transform: translate(-2px, 0);
+      filter: drop-shadow(-2px 0 #00f0ff);
+      animation: glitchFlicker 0.35s steps(2) infinite;
+    }
+
+    .glitch-title:hover::after {
+      opacity: 0.55;
+      transform: translate(2px, 0);
+      filter: drop-shadow(2px 0 #f43f5e);
+      animation: glitchFlicker 0.35s steps(2) reverse infinite;
+    }
+
+    @keyframes holoShift {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    @keyframes glitchFlicker {
+      0% { clip-path: inset(12% 0 65% 0); }
+      50% { clip-path: inset(58% 0 18% 0); }
+      100% { clip-path: inset(30% 0 42% 0); }
+    }
+
+    .hero-sub {
+      max-width: 660px;
+      font-size: clamp(1rem, 2.2vw, 1.15rem);
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .hero-sub strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       GLASS PANELS: DROP TRACKER & LOOT CODE VAULT
+       ===================================================================== */
+    .glass-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-utility-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .top-utility-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Promo Code Vault */
+    .promo-vault {
+      position: relative;
+      overflow: hidden;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-color: rgba(0, 240, 255, 0.32);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.09) 0%, rgba(12, 18, 36, 0.84) 55%, rgba(192, 38, 211, 0.1) 100%);
+    }
+
+    .promo-vault::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.06) 50%, transparent 65%);
+      transform: translateX(-100%);
+      animation: sheenSweep 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes sheenSweep {
+      0%, 60% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .promo-label {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .promo-code-text {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+      line-height: 1.1;
+    }
+
+    .promo-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .cyber-copy-btn {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 240, 255, 0.65);
+      background: linear-gradient(135deg, #00f0ff, #0284c7);
+      color: #03101c;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0, 240, 255, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .cyber-copy-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 32px rgba(0, 240, 255, 0.48);
+    }
+
+    .cyber-copy-btn:active {
+      transform: scale(0.97);
+    }
+
+    @media (max-width: 520px) {
+      .promo-vault {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .cyber-copy-btn {
+        width: 100%;
+      }
+    }
+
+    /* Drop Tracker HUD */
+    .quest-panel {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .quest-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+    }
+
+    .quest-header span:first-child {
+      color: #e2e8f0;
+    }
+
+    #questPercent {
+      color: var(--cyan);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 6%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), #a855f7, var(--gold));
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .quest-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .q-step {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+
+    .q-step.done {
+      color: #bbf7d0;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.5);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.2);
+    }
+
+    /* =====================================================================
+       THREE 3D-TILT HOLOGRAPHIC GAME CARDS
+       ===================================================================== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 980px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tilt-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Specular Glare Sheen */
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16) 0%, transparent 55%);
+    }
+
+    .tilt-card:hover .card-glare {
+      opacity: 1;
+    }
+
+    .card-cyan:hover {
+      border-color: rgba(0, 240, 255, 0.65);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 32px rgba(0, 240, 255, 0.2);
+    }
+
+    .card-purple:hover {
+      border-color: rgba(217, 70, 239, 0.65);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 32px rgba(217, 70, 239, 0.22);
+    }
+
+    .card-gold:hover {
+      border-color: rgba(255, 184, 0, 0.65);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 32px rgba(255, 184, 0, 0.22);
+    }
+
+    /* Live Procedural Canvas Banner */
+    .banner-wrap {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      background: #050814;
+    }
+
+    .banner-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(5, 8, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .badge-cyan { color: var(--cyan); border-color: rgba(0, 240, 255, 0.45); }
+    .badge-purple { color: #f0abfc; border-color: rgba(217, 70, 239, 0.45); }
+    .badge-gold { color: #fcd34d; border-color: rgba(255, 184, 0, 0.45); }
+
+    .featured-tag {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.18);
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      color: #fff;
+    }
+
+    .card-body {
+      padding: 20px 20px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-body h2 {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: #fff;
+    }
+
+    .card-body p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .meta-chips span {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #dbeafe;
+    }
+
+    .card-actions {
+      padding: 6px 20px 20px;
+    }
+
+    .launch-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .launch-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .launch-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(95deg, #00f0ff, #0ea5e9);
+      color: #03111f;
+      box-shadow: 0 8px 24px rgba(0, 240, 255, 0.3);
+    }
+
+    .btn-purple {
+      background: linear-gradient(95deg, #c026d3, #f43f5e);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(217, 70, 239, 0.32);
+    }
+
+    .btn-gold {
+      background: linear-gradient(95deg, #ffb800, #f97316);
+      color: #1a0f02;
+      box-shadow: 0 8px 24px rgba(255, 184, 0, 0.3);
+    }
+
+    /* =====================================================================
+       FEEDBACK & SQUAD CHECK-IN FORM
+       ===================================================================== */
+    .feedback-vault {
+      padding: 28px 26px;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 600px) {
+      .feedback-vault { padding: 22px 18px; }
+    }
+
+    .fb-header {
+      margin-bottom: 20px;
+    }
+
+    .fb-header h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .fb-header p {
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid .field {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #cbd5e1;
+    }
+
+    .field label .req {
+      color: var(--cyan);
+    }
+
+    .field input[type="text"],
+    .field textarea {
+      width: 100%;
+      background: rgba(5, 9, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 13px 15px;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input[type="text"]:focus,
+    .field textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    /* Interactive Game & Device Toggle Pills */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toggle-pill {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .toggle-pill input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toggle-pill span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-pill input:checked + span {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.24);
+    }
+
+    /* 5-Star Vibe Check Bar */
+    .star-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .star-bar {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .star-bar button {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.25rem;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .star-bar button.active {
+      color: var(--gold);
+      border-color: rgba(255, 184, 0, 0.55);
+      background: rgba(255, 184, 0, 0.14);
+      text-shadow: 0 0 12px rgba(255, 184, 0, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .vibe-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .submit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .comeback-note {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .submit-cyber-btn {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      padding: 15px 28px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(95deg, #00f0ff, #a855f7, #f43f5e);
+      background-size: 180% auto;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(168, 85, 247, 0.35);
+      transition: transform 0.16s ease, background-position 0.35s ease, box-shadow 0.2s ease;
+    }
+
+    .submit-cyber-btn:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(0, 240, 255, 0.35);
+    }
+
+    .submit-cyber-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+      transform: none;
+    }
+
+    @media (max-width: 600px) {
+      .submit-cyber-btn { width: 100%; }
+    }
+
+    .status-banner {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .status-banner.ok {
+      display: block;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    .status-banner.err {
+      display: block;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fecdd3;
+    }
+
+    .status-banner a {
+      color: var(--cyan);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    /* =====================================================================
+       FOOTER
+       ===================================================================== */
+    .hub-footer {
+      text-align: center;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .footer-links a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s ease;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
+    }
+
+    .footer-links a.yt-link {
+      color: #ff6b81;
+    }
+
+    .footer-links a.yt-link:hover {
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <!-- Reactive Constellation & Synthwave Horizon Canvas -->
+  <canvas id="bgCanvas"></canvas>
+  <div class="cursor-glow" id="cursorGlow"></div>
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- Sticky Top Navigation -->
+  <div class="top-nav-wrap">
+    <nav class="top-nav">
+      <div class="nav-group">
+        <div class="studio-emblem">
+          <span class="live-dot"></span> SIG // LIVE
+        </div>
+        <a href="https://somethingingamingkdr45-stack.github.io/" target="_blank" rel="noopener noreferrer" class="nav-pill" data-sfx="hover">
+          PORTFOLIO ↗
+        </a>
+        <a href="https://www.youtube.com/channel/UCW3YfXB5vgn01pxqRWAzIaA" target="_blank" rel="noopener noreferrer" class="nav-pill yt-pill" data-sfx="hover">
+          ▶ YOUTUBE ↗
+        </a>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-pill active-audio" id="sfxToggle" aria-pressed="true">
+          🔊 SFX: ON
+        </button>
+        <button type="button" class="nav-pill" id="ambientToggle" aria-pressed="false">
+          <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span id="ambientLabel">AMBIENT: OFF</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <main class="hub-wrapper">
+    <!-- Hero Section -->
+    <header class="hero">
+      <div class="live-pill">
+        <span class="live-dot"></span> LIVE ON RUN.WORLD • INSTANT BROWSER PLAY • NO DOWNLOAD
+      </div>
+      <h1 class="glitch-title" data-text="SOMETHING IN GAMING">SOMETHING IN GAMING</h1>
+      <p class="hero-sub">
+        Three playable worlds built by <strong>Kadhir</strong>. Jump straight in from your browser—zero downloads, pure gameplay.
+      </p>
+    </header>
+
+    <!-- Utility Row: Promo Vault + Drop Tracker -->
+    <section class="top-utility-grid">
+      <!-- Universal Loot Code Vault -->
+      <div class="glass-panel promo-vault" data-sfx="hover">
+        <div>
+          <span class="promo-label">UNIVERSAL LOOT CODE</span>
+          <div class="promo-code-text">FORYOU</div>
+          <p class="promo-desc">Drop this inside any game for instant starter rewards</p>
+        </div>
+        <button type="button" class="cyber-copy-btn" id="copyBtn">
+          COPY CODE: FORYOU
+        </button>
+      </div>
+
+      <!-- Compact Interactive Drop Tracker -->
+      <div class="glass-panel quest-panel">
+        <div class="quest-header">
+          <span>⚡ DROP TRACKER</span>
+          <span id="questPercent">0 / 3</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="questBar"></div>
+        </div>
+        <div class="quest-steps">
+          <div class="q-step" id="step1">1. Copy FORYOU</div>
+          <div class="q-step" id="step2">2. Launch a World</div>
+          <div class="q-step" id="step3">3. Drop Your Tag</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three 3D-Tilt Holographic Game Cards -->
+    <section class="cards-grid">
+      <!-- Card 1: TESSERACT (Featured) -->
+      <article class="tilt-card card-cyan" data-tilt data-sfx="hover">
+        <div class="card-glare"></div>
+        <div class="banner-wrap">
+          <canvas class="banner-canvas" id="canvasTesseract"></canvas>
+          <span class="card-badge badge-cyan">6D ARENA • SCI-FI SURVIVAL</span>
+          <span class="featured-tag">FEATURED</span>
+        </div>
+        <div class="card-body">
+          <h2>TESSERACT</h2>
+          <p>Suit up in the Spaceship Hub, drop into a 6-faced shifting cube, smash all 5 Alien Eggs, survive Crawler waves, and reach extraction alive.</p>
+          <div class="meta-chips">
+            <span>🔫 Rifle &amp; Katana</span>
+            <span>🧊 6D Cube Arena</span>
+            <span>🎁 Code: FORYOU</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a href="https://w.run/kadhir/tesseract" target="_blank" rel="noopener noreferrer" class="launch-btn btn-cyan" data-game="TESSERACT">
+            ▶ PLAY TESSERACT
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 2: NH 44 -->
+      <article class="tilt-card card-purple" data-tilt data-sfx="hover">
+        <div class="card-glare"></div>
+        <div class="banner-wrap">
+          <canvas class="banner-canvas" id="canvasNH44"></canvas>
+          <span class="card-badge badge-purple">HIGHWAY SURVIVAL • ONE-BUTTON</span>
+        </div>
+        <div class="card-body">
+          <h2>NH 44</h2>
+          <p>No brakes. Locked in drive. Keep your daughter safe through oncoming NH 44 traffic until the petrol tank hits zero.</p>
+          <div class="meta-chips">
+            <span>🏎️ 240 KM/H Reflex</span>
+            <span>⛈️ 7-Day Weather</span>
+            <span>🎁 Code: FORYOU</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a href="https://w.run/kadhir/nh-44" target="_blank" rel="noopener noreferrer" class="launch-btn btn-purple" data-game="NH 44">
+            ▶ PLAY NH 44
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 3: DAY & NIGHT -->
+      <article class="tilt-card card-gold" data-tilt data-sfx="hover">
+        <div class="card-glare"></div>
+        <div class="banner-wrap">
+          <canvas class="banner-canvas" id="canvasDayNight"></canvas>
+          <span class="card-badge badge-gold">3D STRATEGY • BASE WAR</span>
+        </div>
+        <div class="card-body">
+          <h2>DAY &amp; NIGHT</h2>
+          <p>Pick your side—Humans or Monsters—on a split 3D island. Mine rubies and crystals, upgrade your base, command your King, and climb the ranks.</p>
+          <div class="meta-chips">
+            <span>⚔️ Humans vs Monsters</span>
+            <span>🏆 Global Ranks</span>
+            <span>🎁 Code: FORYOU</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a href="https://w.run/kadhir/day-and-night" target="_blank" rel="noopener noreferrer" class="launch-btn btn-gold" data-game="DAY & NIGHT">
+            ▶ PLAY DAY &amp; NIGHT
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Clean Unscripted Feedback & Squad Check-In -->
+    <section class="glass-panel feedback-vault" id="feedbackSection">
+      <div class="fb-header">
+        <h2>DROP YOUR TAG &amp; FEEDBACK</h2>
+        <p>Tell me how the build felt—bugs, lag, favorite moment, or ideas. Drop your RUN username so I can spot you on the leaderboard.</p>
+      </div>
+
+      <form id="feedbackForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="runUser">Your RUN.world Username <span class="req">*</span></label>
+            <input type="text" id="runUser" name="RUN_Username" placeholder="e.g. shadow_27" autocomplete="off" required />
+          </div>
+
+          <div class="field">
+            <label>Device</label>
+            <div class="pill-group">
+              <label class="toggle-pill" data-sfx="hover">
+                <input type="radio" name="Device" value="Mobile Browser" checked />
+                <span>📱 Mobile Browser</span>
+              </label>
+              <label class="toggle-pill" data-sfx="hover">
+                <input type="radio" name="Device" value="PC Browser" />
+                <span>💻 PC Browser</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Games Played</label>
+          <div class="pill-group">
+            <label class="toggle-pill" data-sfx="hover">
+              <input type="checkbox" name="Games" value="TESSERACT" checked />
+              <span>TESSERACT</span>
+            </label>
+            <label class="toggle-pill" data-sfx="hover">
+              <input type="checkbox" name="Games" value="NH 44" />
+              <span>NH 44</span>
+            </label>
+            <label class="toggle-pill" data-sfx="hover">
+              <input type="checkbox" name="Games" value="DAY & NIGHT" />
+              <span>DAY &amp; NIGHT</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Vibe Check / Rating</label>
+          <div class="star-wrap">
+            <div class="star-bar" id="starBar" role="radiogroup" aria-label="Rating">
+              <button type="button" data-val="1" aria-label="1 Star">★</button>
+              <button type="button" data-val="2" aria-label="2 Stars">★</button>
+              <button type="button" data-val="3" aria-label="3 Stars">★</button>
+              <button type="button" data-val="4" aria-label="4 Stars">★</button>
+              <button type="button" data-val="5" aria-label="5 Stars">★</button>
+            </div>
+            <span class="vibe-label" id="vibeLabel">Absolute Fire 🔥</span>
+            <input type="hidden" id="ratingInput" name="Rating" value="5 / 5 — Absolute Fire" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fbText">Honest Feedback / Bugs / Ideas <span class="req">*</span></label>
+          <textarea id="fbText" name="Feedback" placeholder="What felt smooth, what broke, or what should I add next?" required></textarea>
+        </div>
+
+        <div class="submit-row">
+          <span class="comeback-note">⚡ Come back tomorrow for 1 minute to hold your leaderboard spot!</span>
+          <button type="submit" class="submit-cyber-btn" id="submitBtn">
+            🚀 SEND TAG &amp; FEEDBACK
+          </button>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status"></div>
+      </form>
+    </section>
+
+    <!-- Footer -->
+    <footer class="hub-footer">
+      <div class="footer-links">
+        <a href="https://somethingingamingkdr45-stack.github.io/" target="_blank" rel="noopener noreferrer" data-sfx="hover">Studio Portfolio ↗</a>
+        <span>•</span>
+        <a href="https://www.youtube.com/channel/UCW3YfXB5vgn01pxqRWAzIaA" target="_blank" rel="noopener noreferrer" class="yt-link" data-sfx="hover">YouTube Channel ↗</a>
+      </div>
+      <div>Something in Gaming • Built by Kadhir</div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. MASTER WEB AUDIO API SYNTHESIZER + OPTIONAL AMBIENT SPACE PAD
+      // =====================================================================
+      let sfxEnabled = true;
+      let ambientEnabled = false;
+      let audioCtx = null;
+      let ambientNodes = null;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (_) {}
+        return audioCtx;
+      }
+
+      function playSfx(type, param) {
+        if (!sfxEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        try {
+          const now = ctx.currentTime;
+
+          if (type === 'hover') {
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(560, now);
+            osc.frequency.exponentialRampToValueAtTime(860, now + 0.04);
+            filter.type = 'bandpass';
+            filter.frequency.value = 1100;
+            gain.gain.setValueAtTime(0.03, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+            osc.connect(filter).connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+          } else if (type === 'copy') {
+            [587.33, 880].forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+              gain.gain.setValueAtTime(0.085, now + idx * 0.065);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.065 + 0.22);
+              osc.connect(gain).connect(ctx.destination);
+              osc.start(now + idx * 0.065);
+              osc.stop(now + idx * 0.065 + 0.24);
+            });
+          } else if (type === 'launch') {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            osc1.type = 'sawtooth';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(160, now);
+            osc1.frequency.exponentialRampToValueAtTime(880, now + 0.32);
+            osc2.frequency.setValueAtTime(320, now);
+            osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.34);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(600, now);
+            filter.frequency.exponentialRampToValueAtTime(3800, now + 0.3);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain).connect(ctx.destination);
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.37);
+            osc2.stop(now + 0.37);
+          } else if (type === 'star') {
+            const starVal = Number(param) || 5;
+            const freqs = [440, 523.25, 659.25, 783.99, 1046.5];
+            const f = freqs[Math.min(Math.max(starVal - 1, 0), 4)];
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.11);
+            gain.gain.setValueAtTime(0.075, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (type === 'success') {
+            // Celebratory Major-9th arpeggio (C5, E5, G5, B5, D6)
+            [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              const t0 = now + i * 0.065;
+              osc.frequency.setValueAtTime(freq, t0);
+              gain.gain.setValueAtTime(0.08, t0);
+              gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.32);
+              osc.connect(gain).connect(ctx.destination);
+              osc.start(t0);
+              osc.stop(t0 + 0.34);
+            });
+          }
+        } catch (_) {}
+      }
+
+      // Cinematic Low-Pass Sci-Fi Ambient Space Pad
+      function setAmbient(on) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        if (on) {
+          if (!ambientNodes) {
+            const masterGain = ctx.createGain();
+            masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(420, ctx.currentTime);
+            filter.Q.value = 1.4;
+
+            // Gentle LFO modulating the low-pass filter cutoff
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            lfo.type = 'sine';
+            lfo.frequency.value = 0.14;
+            lfoGain.gain.value = 190;
+            lfo.connect(lfoGain).connect(filter.frequency);
+
+            // Warm cyberpunk/Interstellar D-minor-9 pad voicing
+            const freqs = [73.42, 110.0, 146.83, 174.61, 220.0, 329.63];
+            const oscs = freqs.map((f, idx) => {
+              const o = ctx.createOscillator();
+              o.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+              o.frequency.value = f;
+              o.detune.value = (idx - 2.5) * 4;
+              const g = ctx.createGain();
+              g.gain.value = idx < 2 ? 0.16 : 0.09;
+              o.connect(g).connect(filter);
+              o.start();
+              return o;
+            });
+
+            lfo.start();
+            filter.connect(masterGain).connect(ctx.destination);
+            ambientNodes = { masterGain, filter, lfo, oscs };
+          }
+          ambientNodes.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          ambientNodes.masterGain.gain.setTargetAtTime(0.11, ctx.currentTime, 0.55);
+        } else if (ambientNodes) {
+          ambientNodes.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          ambientNodes.masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35);
+        }
+      }
+
+      // Wire Audio Toggles
+      const sfxToggle = document.getElementById('sfxToggle');
+      sfxToggle.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        sfxToggle.textContent = sfxEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+        sfxToggle.classList.toggle('active-audio', sfxEnabled);
+        sfxToggle.setAttribute('aria-pressed', String(sfxEnabled));
+        if (sfxEnabled) playSfx('copy');
+      });
+
+      const ambientToggle = document.getElementById('ambientToggle');
+      const ambientLabel = document.getElementById('ambientLabel');
+      ambientToggle.addEventListener('click', () => {
+        ambientEnabled = !ambientEnabled;
+        ambientLabel.textContent = ambientEnabled ? 'AMBIENT: ON' : 'AMBIENT: OFF';
+        ambientToggle.classList.toggle('ambient-playing', ambientEnabled);
+        ambientToggle.classList.toggle('active-audio', ambientEnabled);
+        ambientToggle.setAttribute('aria-pressed', String(ambientEnabled));
+        setAmbient(ambientEnabled);
+      });
+
+      document.querySelectorAll('[data-sfx="hover"]').forEach((el) => {
+        el.addEventListener('mouseenter', () => playSfx('hover'));
+      });
+
+      // =====================================================================
+      // 2. TOAST, DROP TRACKER & PROMO CODE COPY WITH PARTICLE BURST
+      // =====================================================================
+      const questState = { copied: false, launched: false, submitted: false };
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const t = document.getElementById('toastBox');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+      }
+
+      function updateQuestUI() {
+        const doneCount = [questState.copied, questState.launched, questState.submitted].filter(Boolean).length;
+        const pct = doneCount === 0 ? 6 : doneCount === 1 ? 36 : doneCount === 2 ? 70 : 100;
+        document.getElementById('questPercent').textContent = `${doneCount} / 3`;
+        document.getElementById('questBar').style.width = `${pct}%`;
+        if (questState.copied) document.getElementById('step1').classList.add('done');
+        if (questState.launched) document.getElementById('step2').classList.add('done');
+        if (questState.submitted) document.getElementById('step3').classList.add('done');
+      }
+
+      function copyTextSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+      }
+
+      // Shockwaves & Burst Particles (shared with background canvas)
+      const shockwaves = [];
+      const burstParticles = [];
+
+      function spawnShockwave(x, y, color) {
+        shockwaves.push({ x, y, r: 6, maxR: 130, alpha: 0.75, color: color || '#00f0ff' });
+      }
+
+      function spawnBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 2.2 + Math.random() * 4.2;
+          burstParticles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            size: 2 + Math.random() * 2.5,
+            color: color || '#00f0ff'
+          });
+        }
+      }
+
+      window.addEventListener('pointerdown', (e) => {
+        spawnShockwave(e.clientX, e.clientY, '#00f0ff');
+      });
+
+      const copyBtn = document.getElementById('copyBtn');
+      copyBtn.addEventListener('click', (e) => {
+        copyTextSafe('FORYOU');
+        playSfx('copy');
+        const rect = copyBtn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#00f0ff', 22);
+        spawnShockwave(rect.left + rect.width / 2, rect.top + rect.height / 2, '#00f0ff');
+        questState.copied = true;
+        updateQuestUI();
+        copyBtn.textContent = '✓ COPIED: FORYOU';
+        showToast('🎁 Code FORYOU copied — drop it inside any game!');
+        setTimeout(() => { copyBtn.textContent = 'COPY CODE: FORYOU'; }, 2400);
+      });
+
+      // Launch Game Tracking + Auto-Check Feedback Pill
+      document.querySelectorAll('.launch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playSfx('launch');
+          questState.launched = true;
+          updateQuestUI();
+          const gameName = btn.getAttribute('data-game');
+          document.querySelectorAll('input[name="Games"]').forEach((cb) => {
+            if (cb.value === gameName) cb.checked = true;
+          });
+          showToast(`🚀 Launching ${gameName} on RUN.world...`);
+        });
+      });
+
+      // =====================================================================
+      // 3. 3D-TILT CARDS + SPECULAR GLARE + CURSOR SPOTLIGHT
+      // =====================================================================
+      const cursorGlow = document.getElementById('cursorGlow');
+      const pointer = { x: -9999, y: -9999, active: false };
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        if (cursorGlow) {
+          cursorGlow.style.left = `${e.clientX}px`;
+          cursorGlow.style.top = `${e.clientY}px`;
+        }
+      });
+
+      window.addEventListener('pointerleave', () => {
+        pointer.active = false;
+      });
+
+      document.querySelectorAll('[data-tilt]').forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const px = (e.clientX - rect.left) / rect.width;
+          const py = (e.clientY - rect.top) / rect.height;
+          const rx = (0.5 - py) * 9;
+          const ry = (px - 0.5) * 9;
+          card.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+          card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+          card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)';
+        });
+      });
+
+      // =====================================================================
+      // 4. INTERACTIVE 5-STAR VIBE CHECK & FEEDBACK FORM SUBMISSION
+      // =====================================================================
+      const VIBE_TEXT = {
+        1: 'Needs Work',
+        2: 'Rough Edges',
+        3: 'Fun Start',
+        4: 'Super Clean',
+        5: 'Absolute Fire 🔥'
+      };
+      const starBtns = document.querySelectorAll('#starBar button');
+      const vibeLabel = document.getElementById('vibeLabel');
+      const ratingInput = document.getElementById('ratingInput');
+
+      function paintStars(val) {
+        starBtns.forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.val) <= val);
+        });
+        vibeLabel.textContent = VIBE_TEXT[val] || VIBE_TEXT[5];
+        ratingInput.value = `${val} / 5 — ${VIBE_TEXT[val]}`;
+      }
+      paintStars(5);
+
+      starBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.val);
+          playSfx('star', val);
+          paintStars(val);
+        });
+      });
+
+      const form = document.getElementById('feedbackForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const statusBanner = document.getElementById('statusBanner');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⚡ SENDING...';
+        statusBanner.className = 'status-banner';
+
+        const fd = new FormData(form);
+        const username = String(fd.get('RUN_Username') || '').trim();
+        const device = String(fd.get('Device') || 'Browser');
+        const gamesPlayed = fd.getAll('Games').join(', ') || 'Not selected';
+        const rating = String(fd.get('Rating') || '5 / 5');
+        const feedback = String(fd.get('Feedback') || '').trim();
+        const timeIST = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+        const payload = {
+          _subject: `🎮 Something in Gaming Feedback — ${username} (${gamesPlayed})`,
+          _template: 'table',
+          _captcha: 'false',
+          RUN_Username: username,
+          Games_Played: gamesPlayed,
+          Vibe_Rating: rating,
+          Device: device,
+          Feedback: feedback,
+          Timestamp_IST: timeIST
+        };
+
+        // Save local receipt
+        try {
+          const prev = JSON.parse(localStorage.getItem('sig_feedback_receipts') || '[]');
+          prev.push({ username, gamesPlayed, rating, device, feedback, timeIST });
+          localStorage.setItem('sig_feedback_receipts', JSON.stringify(prev.slice(-10)));
+        } catch (_) {}
+
+        try {
+          const res = await fetch('https://formsubmit.co/ajax/somethingingaming.kdr45@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          playSfx('success');
+          questState.submitted = true;
+          updateQuestUI();
+          const rect = submitBtn.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#22c55e', 26);
+
+          statusBanner.className = 'status-banner ok';
+          statusBanner.textContent = `✓ Got it, ${username}! Your tag & feedback went straight to Kadhir. See you on the leaderboard!`;
+          showToast('🚀 Feedback sent to Kadhir!');
+          form.reset();
+          paintStars(5);
+        } catch (err) {
+          const mailSubject = encodeURIComponent(payload._subject);
+          const mailBody = encodeURIComponent(
+            `RUN.world Username: ${username}\nGames Played: ${gamesPlayed}\nRating: ${rating}\nDevice: ${device}\n\nFeedback:\n${feedback}\n\nTime (IST): ${timeIST}`
+          );
+          const mailtoUrl = `mailto:somethingingaming.kdr45@gmail.com?subject=${mailSubject}&body=${mailBody}`;
+
+          statusBanner.className = 'status-banner err';
+          statusBanner.innerHTML = `Could not reach the server right now (your note was saved locally). <a href="${mailtoUrl}">Tap here to send via Email instead ↗</a>`;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '🚀 SEND TAG & FEEDBACK';
+        }
+      });
+
+      // =====================================================================
+      // 5. FULL-SCREEN REACTIVE CONSTELLATION + SYNTHWAVE GRID CANVAS
+      // =====================================================================
+      const bgCanvas = document.getElementById('bgCanvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      let bgW = 0, bgH = 0;
+      const nodes = [];
+
+      function resizeBg() {
+        bgW = bgCanvas.width = window.innerWidth;
+        bgH = bgCanvas.height = window.innerHeight;
+      }
+      resizeBg();
+
+      const NODE_COUNT = Math.min(72, Math.max(36, Math.floor(window.innerWidth / 22)));
+      for (let i = 0; i < NODE_COUNT; i++) {
+        nodes.push({
+          x: Math.random() * bgW,
+          y: Math.random() * bgH,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: (Math.random() - 0.5) * 0.42,
+          r: Math.random() * 1.6 + 0.7,
+          hue: i % 3 === 0 ? '#00f0ff' : (i % 3 === 1 ? '#c084fc' : '#38bdf8')
+        });
+      }
+
+      // =====================================================================
+      // 6. THREE LIVE PROCEDURAL GAME BANNER CANVASES
+      // =====================================================================
+      function fitCanvas(c) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = c.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          c.width = Math.round(rect.width * dpr);
+          c.height = Math.round(rect.height * dpr);
+        }
+      }
+
+      const cTess = document.getElementById('canvasTesseract');
+      const ctxTess = cTess.getContext('2d');
+      const cNH44 = document.getElementById('canvasNH44');
+      const ctxNH44 = cNH44.getContext('2d');
+      const cDN = document.getElementById('canvasDayNight');
+      const ctxDN = cDN.getContext('2d');
+
+      function resizeAllBanners() {
+        fitCanvas(cTess);
+        fitCanvas(cNH44);
+        fitCanvas(cDN);
+      }
+      resizeAllBanners();
+      window.addEventListener('resize', () => {
+        resizeBg();
+        resizeAllBanners();
+      });
+
+      // Tesseract 4D Hypercube Data
+      const hv4 = [];
+      for (let i = 0; i < 16; i++) {
+        hv4.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+      }
+      const hEdges = [];
+      for (let i = 0; i < 16; i++) {
+        for (let j = i + 1; j < 16; j++) {
+          let d = 0;
+          for (let k = 0; k < 4; k++) if (hv4[i][k] !== hv4[j][k]) d++;
+          if (d === 1) hEdges.push([i, j]);
+        }
+      }
+      const spores = Array.from({ length: 24 }, () => ({
+        x: Math.random(), y: Math.random(), s: 1.5 + Math.random() * 2.5, sp: 0.002 + Math.random() * 0.004
+      }));
+
+      function drawTesseractBanner(t) {
+        const w = cTess.width, h = cTess.height;
+        if (!w || !h) return;
+        const grad = ctxTess.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.65);
+        grad.addColorStop(0, '#09243b');
+        grad.addColorStop(1, '#040711');
+        ctxTess.fillStyle = grad;
+        ctxTess.fillRect(0, 0, w, h);
+
+        // Pulsing energy rings
+        const cx = w * 0.5, cy = h * 0.5;
+        for (let r = 0; r < 3; r++) {
+          const rad = ((t * 36 + r * 48) % 140) + 18;
+          ctxTess.beginPath();
+          ctxTess.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctxTess.strokeStyle = `rgba(0, 240, 255, ${Math.max(0, 0.35 - rad / 420)})`;
+          ctxTess.lineWidth = 1.5;
+          ctxTess.stroke();
+        }
+
+        // Floating alien spores
+        spores.forEach((sp) => {
+          sp.y -= sp.sp;
+          if (sp.y < -0.05) { sp.y = 1.05; sp.x = Math.random(); }
+          ctxTess.beginPath();
+          ctxTess.arc(sp.x * w, sp.y * h, sp.s, 0, Math.PI * 2);
+          ctxTess.fillStyle = 'rgba(0, 255, 170, 0.55)';
+          ctxTess.fill();
+        });
+
+        // 4D Rotating Hypercube Projection
+        const a = t * 0.9, b = t * 0.62;
+        const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+        const scaleBase = Math.min(w, h) * 0.42;
+        const pts = hv4.map(([x, y, z, wv]) => {
+          const x1 = x * ca - wv * sa;
+          const w1 = x * sa + wv * ca;
+          const y1 = y * cb - z * sb;
+          const z1 = y * sb + z * cb;
+          const f = scaleBase / (2.7 - w1);
+          return [cx + x1 * f, cy + y1 * f];
+        });
+
+        ctxTess.strokeStyle = '#00f0ff';
+        ctxTess.lineWidth = 1.6;
+        ctxTess.shadowColor = '#00f0ff';
+        ctxTess.shadowBlur = 10;
+        ctxTess.beginPath();
+        for (let i = 0; i < hEdges.length; i++) {
+          const p1 = pts[hEdges[i][0]], p2 = pts[hEdges[i][1]];
+          ctxTess.moveTo(p1[0], p1[1]);
+          ctxTess.lineTo(p2[0], p2[1]);
+        }
+        ctxTess.stroke();
+        ctxTess.shadowBlur = 0;
+      }
+
+      // NH 44 High-Speed Night Highway Banner
+      const speedStreaks = Array.from({ length: 18 }, () => ({
+        angle: Math.random() * Math.PI * 2,
+        dist: Math.random()
+      }));
+
+      function drawNH44Banner(t) {
+        const w = cNH44.width, h = cNH44.height;
+        if (!w || !h) return;
+        const hy = h * 0.42;
+        const cx = w * 0.5;
+
+        // Night sky gradient
+        const sky = ctxNH44.createLinearGradient(0, 0, 0, hy);
+        sky.addColorStop(0, '#070414');
+        sky.addColorStop(1, '#220b38');
+        ctxNH44.fillStyle = sky;
+        ctxNH44.fillRect(0, 0, w, hy);
+
+        // Dark highway ground
+        ctxNH44.fillStyle = '#090b16';
+        ctxNH44.fillRect(0, hy, w, h - hy);
+
+        // Perspective asphalt trapezoid
+        ctxNH44.beginPath();
+        ctxNH44.moveTo(cx - w * 0.05, hy);
+        ctxNH44.lineTo(cx + w * 0.05, hy);
+        ctxNH44.lineTo(w * 0.92, h);
+        ctxNH44.lineTo(w * 0.08, h);
+        ctxNH44.closePath();
+        ctxNH44.fillStyle = '#141724';
+        ctxNH44.fill();
+
+        // Neon road edges
+        ctxNH44.strokeStyle = '#f43f5e';
+        ctxNH44.lineWidth = 2;
+        ctxNH44.beginPath();
+        ctxNH44.moveTo(cx - w * 0.05, hy); ctxNH44.lineTo(w * 0.08, h);
+        ctxNH44.moveTo(cx + w * 0.05, hy); ctxNH44.lineTo(w * 0.92, h);
+        ctxNH44.stroke();
+
+        // Rushing yellow center dashes & amber streetlights
+        for (let i = 0; i < 8; i++) {
+          const prog = ((t * 1.35 + i / 8) % 1);
+          const p = prog * prog;
+          const y = hy + p * (h - hy);
+          const dashH = 4 + p * 26;
+          ctxNH44.fillStyle = `rgba(255, 190, 11, ${0.25 + p * 0.75})`;
+          ctxNH44.fillRect(cx - 2 - p * 2, y, 4 + p * 4, dashH);
+
+          // Left & right amber streetlight orbs
+          const spread = w * (0.07 + p * 0.44);
+          const lampY = hy - p * h * 0.34;
+          const lampR = 1.5 + p * 5;
+          ctxNH44.fillStyle = `rgba(255, 175, 50, ${0.2 + p * 0.8})`;
+          ctxNH44.beginPath();
+          ctxNH44.arc(cx - spread, lampY, lampR, 0, Math.PI * 2);
+          ctxNH44.arc(cx + spread, lampY, lampR, 0, Math.PI * 2);
+          ctxNH44.fill();
+        }
+
+        // Glowing red taillights ahead
+        const carY = hy + (h - hy) * 0.38;
+        const carX = cx + Math.sin(t * 1.6) * w * 0.07;
+        ctxNH44.fillStyle = '#ff1e42';
+        ctxNH44.shadowColor = '#ff1e42';
+        ctxNH44.shadowBlur = 14;
+        ctxNH44.fillRect(carX - 18, carY, 10, 4);
+        ctxNH44.fillRect(carX + 8, carY, 10, 4);
+        ctxNH44.shadowBlur = 0;
+
+        // High-speed streaks
+        ctxNH44.strokeStyle = 'rgba(217, 70, 239, 0.35)';
+        ctxNH44.lineWidth = 1.2;
+        speedStreaks.forEach((st) => {
+          st.dist = (st.dist + 0.028) % 1;
+          const r1 = st.dist * w * 0.55;
+          const r2 = r1 + 18 + st.dist * 24;
+          ctxNH44.beginPath();
+          ctxNH44.moveTo(cx + Math.cos(st.angle) * r1, hy + Math.sin(st.angle) * r1 * 0.6);
+          ctxNH44.lineTo(cx + Math.cos(st.angle) * r2, hy + Math.sin(st.angle) * r2 * 0.6);
+          ctxNH44.stroke();
+        });
+      }
+
+      // DAY & NIGHT Split Twilight Realm Banner
+      const embers = Array.from({ length: 16 }, () => ({ x: Math.random() * 0.48, y: Math.random(), s: 1.5 + Math.random() * 2.2 }));
+      const runes = Array.from({ length: 16 }, () => ({ x: 0.52 + Math.random() * 0.46, y: Math.random(), s: 1.5 + Math.random() * 2.2 }));
+
+      function drawDayNightBanner(t) {
+        const w = cDN.width, h = cDN.height;
+        if (!w || !h) return;
+        const mid = w * 0.5;
+
+        // Left: Golden Day Realm
+        const dayGrad = ctxDN.createLinearGradient(0, 0, mid, h);
+        dayGrad.addColorStop(0, '#3b1d06');
+        dayGrad.addColorStop(1, '#140b04');
+        ctxDN.fillStyle = dayGrad;
+        ctxDN.fillRect(0, 0, mid, h);
+
+        // Right: Mystic Violet Night Realm
+        const nightGrad = ctxDN.createLinearGradient(mid, 0, w, h);
+        nightGrad.addColorStop(0, '#1c0c36');
+        nightGrad.addColorStop(1, '#070514');
+        ctxDN.fillStyle = nightGrad;
+        ctxDN.fillRect(mid, 0, mid, h);
+
+        // Golden Sun on Left
+        const sunX = w * 0.25, sunY = h * 0.45 + Math.sin(t * 1.2) * 4;
+        const sunG = ctxDN.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.34);
+        sunG.addColorStop(0, '#fff7cc');
+        sunG.addColorStop(0.35, '#ffb800');
+        sunG.addColorStop(1, 'rgba(255, 140, 0, 0)');
+        ctxDN.fillStyle = sunG;
+        ctxDN.beginPath();
+        ctxDN.arc(sunX, sunY, h * 0.34, 0, Math.PI * 2);
+        ctxDN.fill();
+
+        // Mystic Violet Moon on Right
+        const moonX = w * 0.75, moonY = h * 0.45 - Math.sin(t * 1.2) * 4;
+        const moonG = ctxDN.createRadialGradient(moonX, moonY, 4, moonX, moonY, h * 0.34);
+        moonG.addColorStop(0, '#f5e1ff');
+        moonG.addColorStop(0.35, '#a855f7');
+        moonG.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        ctxDN.fillStyle = moonG;
+        ctxDN.beginPath();
+        ctxDN.arc(moonX, moonY, h * 0.34, 0, Math.PI * 2);
+        ctxDN.fill();
+
+        // Floating Golden Embers (Left)
+        embers.forEach((em) => {
+          em.y -= 0.004;
+          if (em.y < -0.05) { em.y = 1.05; em.x = Math.random() * 0.46; }
+          ctxDN.fillStyle = 'rgba(255, 200, 50, 0.8)';
+          ctxDN.beginPath();
+          ctxDN.arc(em.x * w, em.y * h, em.s, 0, Math.PI * 2);
+          ctxDN.fill();
+        });
+
+        // Floating Starlight Runes (Right)
+        runes.forEach((rn, i) => {
+          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
+          ctxDN.fillStyle = `rgba(196, 181, 253, ${pulse})`;
+          ctxDN.beginPath();
+          ctxDN.arc(rn.x * w, rn.y * h, rn.s, 0, Math.PI * 2);
+          ctxDN.fill();
+        });
+
+        // Glowing Rift Divider
+        ctxDN.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctxDN.lineWidth = 1.5;
+        ctxDN.beginPath();
+        ctxDN.moveTo(mid, 0);
+        ctxDN.lineTo(mid, h);
+        ctxDN.stroke();
+      }
+
+      // =====================================================================
+      // 7. MAIN 60 FPS ANIMATION LOOP (STARTED ON WINDOW LOAD)
+      // =====================================================================
+      let startTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = (now - startTime) * 0.001;
+
+        // 1. Clear Background
+        bgCtx.clearRect(0, 0, bgW, bgH);
+
+        // 2. Subtle Perspective Synthwave Horizon Grid at bottom 32%
+        const horizonY = bgH * 0.72;
+        bgCtx.strokeStyle = 'rgba(0, 240, 255, 0.065)';
+        bgCtx.lineWidth = 1;
+        for (let i = -6; i <= 6; i++) {
+          bgCtx.beginPath();
+          bgCtx.moveTo(bgW * 0.5 + i * 38, horizonY);
+          bgCtx.lineTo(bgW * 0.5 + i * 240, bgH);
+          bgCtx.stroke();
+        }
+        for (let r = 0; r < 6; r++) {
+          const p = ((t * 0.22 + r / 6) % 1);
+          const y = horizonY + (p * p) * (bgH - horizonY);
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, y);
+          bgCtx.lineTo(bgW, y);
+          bgCtx.stroke();
+        }
+
+        // 3. Reactive Constellation Particles
+        for (let i = 0; i < nodes.length; i++) {
+          const p = nodes[i];
+          if (pointer.active) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 170 && dist > 1) {
+              const force = (170 - dist) / 170;
+              // Gentle attraction at mid-range, subtle repel very close
+              const dir = dist < 48 ? -0.18 : 0.045;
+              p.vx += (dx / dist) * force * dir;
+              p.vy += (dy / dist) * force * dir;
+            }
+          }
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = bgW;
+          if (p.x > bgW) p.x = 0;
+          if (p.y < 0) p.y = bgH;
+          if (p.y > bgH) p.y = 0;
+
+          bgCtx.beginPath();
+          bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bgCtx.fillStyle = p.hue;
+          bgCtx.globalAlpha = 0.55;
+          bgCtx.fill();
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const q = nodes[j];
+            const d = Math.hypot(p.x - q.x, p.y - q.y);
+            if (d < 120) {
+              bgCtx.beginPath();
+              bgCtx.moveTo(p.x, p.y);
+              bgCtx.lineTo(q.x, q.y);
+              bgCtx.strokeStyle = '#00f0ff';
+              bgCtx.globalAlpha = (1 - d / 120) * 0.14;
+              bgCtx.stroke();
+            }
+          }
+        }
+        bgCtx.globalAlpha = 1;
+
+        // 4. Click Shockwaves & Burst Particles
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.r += 4.2;
+          s.alpha *= 0.92;
+          if (s.alpha < 0.02 || s.r > s.maxR) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          bgCtx.beginPath();
+          bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          bgCtx.strokeStyle = s.color;
+          bgCtx.globalAlpha = s.alpha;
+          bgCtx.lineWidth = 2;
+          bgCtx.stroke();
+        }
+
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const b = burstParticles[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.94;
+          b.vy *= 0.94;
+          b.life -= 0.025;
+          if (b.life <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          bgCtx.beginPath();
+          bgCtx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+          bgCtx.fillStyle = b.color;
+          bgCtx.globalAlpha = b.life;
+          bgCtx.fill();
+        }
+        bgCtx.globalAlpha = 1;
+
+        // 5. Render All 3 Live Procedural Game Banners
+        drawTesseractBanner(t);
+        drawNH44Banner(t);
+        drawDayNightBanner(t);
+      }
+
+      window.onload = function () {
+        resizeBg();
+        resizeAllBanners();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
